@@ -28,6 +28,16 @@ EOF
 # Install boot artifacts
 function install_bootloaders
 {
+    # Deckard-ism: Deckard boots via U-Boot rather than steamos-efi/grub, and
+    # ships its own `/boot/kernelsetup.sh` to install the kernel and boot
+    # artifacts. If it exists, do that and nothing else.
+    if [[ -f /boot/kernelsetup.sh ]]; then
+        pushd /boot >/dev/null
+        ./kernelsetup.sh
+        popd >/dev/null
+        return
+    fi
+
     if [[ ! "${no_bootloaders:-}" ]]
     then
         typeset ident
