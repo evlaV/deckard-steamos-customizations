@@ -94,3 +94,10 @@ if bootconf="$(holo-bootconf dump-config 2>/dev/null)"; then
 else
   printf "%s\t%s\n" "$prefix" "<couldn't invoke holo-bootconf>"
 fi
+
+# Deckard: also dump the splctl state, via the Deckard holo-bootconf wrapper
+if [[ -d "${BOARD_INFO_DIR}" ]]; then
+  echo "--------------------------"
+  echo "splctl info:"
+  holo-bootconf dump-splctl-info || printf "%s\t%s\n" "$prefix" "<couldn't invoke holo-bootconf dump-splctl-info>"
+fi
