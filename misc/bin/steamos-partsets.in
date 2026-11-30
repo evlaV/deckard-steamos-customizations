@@ -70,6 +70,15 @@ get_partlabel() {
     done < <(sfdisk -ql -o device,name "$disk" | tail +2)
 }
 
+get_device_by_partlabel() {
+    # The inverse of get_partlabel(), for example:
+    # efi-A -> /dev/sda2
+
+    local device=$(blkid -c /dev/null -o device -t PARTLABEL="$1")
+    [ "$device" ] || return
+    echo "$device"
+}
+
 #
 # lsblk(8), blkid(8) helpers  --  util-linux package
 #
@@ -149,7 +158,7 @@ find_device_for_mountpoint_deep() {
 
 get_partition_set() {
 
-    # Get the partition set for a given partlabel, for example:
+    # Get the partition set for a given partlabel, for example:get_device_by_partlabel
     # efi-A -> A
     # var   ->
 
@@ -222,6 +231,11 @@ while [ $# -gt 0 ]; do
             DEVICES=$1
             shift
             ;;
+        --root-label)
+            shift
+            ROOTLABEL="$1"
+            shift
+            ;;
         *)
             if ! [ "$OUTDIR" ]; then OUTDIR=$1; shift; continue; fi
             usage 1
@@ -231,13 +245,19 @@ done
 
 [ -n "$OUTDIR" ] || fail "Too few argument"
 
-# Get to know who we are: A, B or dev?
 
-ROOTDEV=$(find_device_for_mountpoint_deep '/')
-[ -b "$ROOTDEV" ] || fail "Failed to get device for '/'"
+if [ "${ROOTLABEL}" ]; then
+    # Find ROOTDEV by ROOTLABEL if it was explicitly provided
+    ROOTDEV=$(get_device_by_partlabel "$ROOTLABEL")
+    [ -b "$ROOTDEV" ] || fail "Failed to get device for label '$ROOTLABEL'"
+else
+    # Get to know who we are: A, B or dev, if we're not provided a ROOTLABEL
+    ROOTDEV=$(find_device_for_mountpoint_deep '/')
+    [ -b "$ROOTDEV" ] || fail "Failed to get device for '/'"
 
-ROOTLABEL=$(get_partlabel "$ROOTDEV")
-[ "$ROOTLABEL" ] || fail "Failed to get partition label for '$ROOTDEV'"
+    ROOTLABEL=$(get_partlabel "$ROOTDEV")
+    [ "$ROOTLABEL" ] || fail "Failed to get partition label for '$ROOTDEV'"
+fi
 
 SELF=$(get_partition_set "$ROOTLABEL")
 [ "$SELF" ] || fail "Failed to determine partition set for label '$ROOTLABEL'"
