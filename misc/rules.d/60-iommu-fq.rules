@@ -8,3 +8,7 @@
 # DMA -> DMA-FQ is allowed live, bound or not (drivers/iommu/iommu.c:3111).
 # Going back to strict needs a driver unbind, or a reboot without this rule.
 ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x17cb", ATTR{device}=="0x1107", ATTR{iommu_group/type}="DMA-FQ"
+
+# We also do this for the UFS device, which reduces `IRQ( ufshcd )` time significantly,
+# and gives a small increase in disk read/write speed.
+ACTION=="add", SUBSYSTEM=="platform", KERNEL=="1d84000.ufshc", ATTR{iommu_group/type}="DMA-FQ"
