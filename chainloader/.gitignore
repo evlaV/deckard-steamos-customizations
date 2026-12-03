@@ -1,3 +1,5 @@
+bin/holo-reboot
+bin/holo-set-bootmode
 bin/steamos-reboot
 systemd/holo-boot.service
 systemd/holo-install-steamcl.service
