@@ -138,6 +138,26 @@ function migrate_network
     rm -f /var/lib/NetworkManager/*
 }
 
+function delete_group_with_name_and_gid
+{
+    local NAME="${1}"
+    local GID="${2}"
+    if grep -q "^${NAME}:[^:]*:${GID}:" /var/lib/overlays/etc/upper/group 2>/dev/null; then
+        echo "delete_group_with_name_and_gid: Found '${NAME}' group with GID ${GID}, removing..."
+        [ -f /var/lib/overlays/etc/upper/gshadow ] && sed -i "/^${NAME}:/d" /var/lib/overlays/etc/upper/gshadow
+        sed -i "/^${NAME}:[^:]*:${GID}:/d" /var/lib/overlays/etc/upper/group
+    fi
+}
+
+function migrate_remove_leds_group
+{
+    # deckard OS had a group that steamdeck stomped with the same system ID.  Deckard's
+    # is easily moved, so we changed all usage of `leds` to `video`, and nuke the `leds`
+    # group here, so that when we merge with steamdeck, the steamdeck GID can be inserted.
+    # We only alter these files if they're in the etc overlay, since they'll be carried over.
+    delete_group_with_name_and_gid leds 963
+}
+
 function migrate_home_steamos_update
 {
     # These have been disabled during the product launch and removed sometime
@@ -256,6 +276,7 @@ then
     then
         migrate_network
         migrate_home_steamos_update
+        migrate_remove_leds_group
         update_pacman_dbpath # DBPath is on the RO rootfs with 3.5+
         cleanup_atomupd_conf
 
